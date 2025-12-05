@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Event API Test (Without Postman)</title>
+</head>
+<body>
+    <h1>Event API Test (Browser Only)</h1>
+
+    <h2>Login (Get JWT Token)</h2>
+    <form id="loginForm">
+        <input type="text" id="username" placeholder="Username"><br>
+        <input type="password" id="password" placeholder="Password"><br>
+        <button type="submit">Login</button>
+    </form>
+
+    <p id="loginStatus"></p>
+
+    <hr>
+
+    <h2>Create Event</h2>
+    <form id="eventForm">
+        <input type="text" id="title" placeholder="Event Title"><br>
+        <textarea id="description" placeholder="Description"></textarea><br>
+        <button type="submit">Create Event</button>
+    </form>
+
+    <p id="eventStatus"></p>
+
+    <hr>
+
+    <h2>RSVP to Event</h2>
+    <form id="rsvpForm">
+        <input type="number" id="eventIdRSVP" placeholder="Event ID"><br>
+        <input type="text" id="statusRSVP" placeholder="Status (Going/Interested)"><br>
+        <button type="submit">Submit RSVP</button>
+    </form>
+
+    <p id="rsvpStatus"></p>
+
+    <hr>
+
+    <h2>Add Review</h2>
+    <form id="reviewForm">
+        <input type="number" id="eventIdReview" placeholder="Event ID"><br>
+        <textarea id="reviewText" placeholder="Write Review"></textarea><br>
+        <button type="submit">Add Review</button>
+    </form>
+
+    <p id="reviewStatus"></p>
+
+    <script>
+        let accessToken = localStorage.getItem("access");
+
+        // Login
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const response = await fetch("/api/token/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    username: document.getElementById("username").value,
+                    password: document.getElementById("password").value
+                })
+            });
+
+            const data = await response.json();
+            if (data.access) {
+                accessToken = data.access;
+                localStorage.setItem("access", data.access);
+                document.getElementById("loginStatus").innerText = "Login Successful!";
+            } else {
+                document.getElementById("loginStatus").innerText = "Login Failed!";
+            }
+        });
+
+        // Create Event
+        document.getElementById("eventForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const response = await fetch("/api/events/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    title: document.getElementById("title").value,
+                    description: document.getElementById("description").value
+                })
+            });
+
+            const data = await response.json();
+            document.getElementById("eventStatus").innerText = JSON.stringify(data);
+        });
+
+        // RSVP
+        document.getElementById("rsvpForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const eventId = document.getElementById("eventIdRSVP").value;
+
+            const response = await fetch(`/api/events/${eventId}/rsvp/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    status: document.getElementById("statusRSVP").value
+                })
+            });
+
+            const data = await response.json();
+            document.getElementById("rsvpStatus").innerText = JSON.stringify(data);
+        });
+
+        // Add Review
+        document.getElementById("reviewForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const eventId = document.getElementById("eventIdReview").value;
+
+            const response = await fetch(`/api/events/${eventId}/reviews/add/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    text: document.getElementById("reviewText").value
+                })
+            });
+
+            const data = await response.json();
+            document.getElementById("reviewStatus").innerText = JSON.stringify(data);
+        });
+    </script>
+
+</body>
+</html>
